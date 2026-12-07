@@ -63,7 +63,7 @@ public class TextSearchController {
     )
     @GetMapping(ROLLUP_PREFIX)
     public List<SuggestionResponse> searchLexemesByPrefix(@RequestParam String prefix, @RequestParam(required = false) Integer limit) {
-        return textSearchService.getLexemesStartingWith(prefix, getEffectiveLimit(limit));
+        return textSearchService.getLexemesStartingWith(prefix, getEffectiveLexemeLimit(limit));
     }
 
     @Operation(
@@ -75,11 +75,15 @@ public class TextSearchController {
     )
     @GetMapping(ROLLUP_SUFFIX)
     public List<SuggestionResponse> searchLexemesBySuffix(@RequestParam String suffix, @RequestParam(required = false) Integer limit) {
-        return textSearchService.getLexemesEndingWith(suffix, getEffectiveLimit(limit));
+        return textSearchService.getLexemesEndingWith(suffix, getEffectiveLexemeLimit(limit));
     }
 
     private int getEffectiveLimit(Integer clientLimit){
         return clientLimit == null ? searchProperties.getDefaultLimit() : Math.min(clientLimit, searchProperties.getResultLimitMax());
+    }
+
+    private int getEffectiveLexemeLimit(Integer clientLimit){
+        return clientLimit == null ? searchProperties.getDefaultLexemeLimit() : Math.min(clientLimit, searchProperties.getResultLimitMax());
     }
 
 

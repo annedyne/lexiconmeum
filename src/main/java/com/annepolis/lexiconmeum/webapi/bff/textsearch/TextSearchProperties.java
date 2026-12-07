@@ -6,6 +6,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public class TextSearchProperties {
 
     private int defaultLimit = 50;
+    // Default number of lexemes returned by the rollup endpoints when the client sends no limit.
+    private int defaultLexemeLimit = 20;
     // Caps client-requested limits; does not apply to the default.
     private int resultLimitMax = 100;
 
@@ -16,6 +18,14 @@ public class TextSearchProperties {
 
     public void setDefaultLimit(int defaultLimit) {
         this.defaultLimit = defaultLimit;
+    }
+
+    public int getDefaultLexemeLimit() {
+        return defaultLexemeLimit;
+    }
+
+    public void setDefaultLexemeLimit(int defaultLexemeLimit) {
+        this.defaultLexemeLimit = defaultLexemeLimit;
     }
 
     public int getResultLimitMax() {

@@ -30,7 +30,8 @@ import static org.junit.jupiter.api.Assertions.*;
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {
                 "app.text-search.default-limit=50",
-                "app.text-search.result-limit-max=15"
+                "app.text-search.result-limit-max=15",
+                "app.text-search.default-lexeme-limit=7"
         }
 )
 @ActiveProfiles("test")
@@ -142,12 +143,17 @@ class TextSearchControllerIntegrationTest {
 
     @Test
     void rollupPrefixReturnsOneSuggestionPerLexemeUpToLimit() {
-        assertOneSuggestionPerLexeme(getJsonArray(ROLLUP_PREFIX + "?prefix=am&limit=5"), 5);
+        assertOneSuggestionPerLexeme(getJsonArray(ROLLUP_PREFIX + "?prefix=c&limit=5"), 5);
     }
 
     @Test
     void rollupSuffixReturnsOneSuggestionPerLexemeUpToLimit() {
         assertOneSuggestionPerLexeme(getJsonArray(ROLLUP_SUFFIX + "?suffix=is&limit=5"), 5);
+    }
+
+    @Test
+    void rollupWithoutClientLimitUsesDefaultLexemeLimit() {
+        assertOneSuggestionPerLexeme(getJsonArray(ROLLUP_PREFIX + "?prefix=c"), 7);
     }
 
     private JsonNode getJsonArray(String pathAndQuery) {

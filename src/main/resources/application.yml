@@ -14,6 +14,7 @@ app:
 
   text-search:
     default-limit: 500
+    default-lexeme-limit: 20
     result-limit-max: 500
 
 api:
