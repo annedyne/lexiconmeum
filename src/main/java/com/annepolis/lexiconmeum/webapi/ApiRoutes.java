@@ -10,6 +10,8 @@ public class ApiRoutes {
     public static final String AUTOCOMPLETE = "/autocomplete";
     public static final String PREFIX = LEXEMES + AUTOCOMPLETE + "/prefix";
     public static final String SUFFIX = LEXEMES + AUTOCOMPLETE + "/suffix";
+    public static final String ROLLUP_PREFIX = LEXEMES + AUTOCOMPLETE + "/rollup/prefix";
+    public static final String ROLLUP_SUFFIX = LEXEMES + AUTOCOMPLETE + "/rollup/suffix";
 
     public static final String LEXEME_DETAIL = LEXEMES + "/{id}/detail";
 

@@ -16,9 +16,13 @@ import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 import static com.annepolis.lexiconmeum.webapi.ApiRoutes.PREFIX;
+import static com.annepolis.lexiconmeum.webapi.ApiRoutes.ROLLUP_PREFIX;
+import static com.annepolis.lexiconmeum.webapi.ApiRoutes.ROLLUP_SUFFIX;
 import static com.annepolis.lexiconmeum.webapi.ApiRoutes.SUFFIX;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -134,5 +138,30 @@ class TextSearchControllerIntegrationTest {
         assertTrue(root.isArray(), "Response should be a JSON array");
         logger.info(root.size());
         assertTrue(root.size() <= 50, "Should return no more than 8 suggestions");
+    }
+
+    @Test
+    void rollupPrefixReturnsOneSuggestionPerLexemeUpToLimit() {
+        assertOneSuggestionPerLexeme(getJsonArray(ROLLUP_PREFIX + "?prefix=am&limit=5"), 5);
+    }
+
+    @Test
+    void rollupSuffixReturnsOneSuggestionPerLexemeUpToLimit() {
+        assertOneSuggestionPerLexeme(getJsonArray(ROLLUP_SUFFIX + "?suffix=is&limit=5"), 5);
+    }
+
+    private JsonNode getJsonArray(String pathAndQuery) {
+        ResponseEntity<String> response = restClient.get().uri(getFullBaseUrl() + pathAndQuery).retrieve().toEntity(String.class);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        JsonNode root = objectMapper.readTree(response.getBody());
+        assertTrue(root.isArray(), "Response should be a JSON array");
+        return root;
+    }
+
+    private void assertOneSuggestionPerLexeme(JsonNode root, int expectedLexemes) {
+        Set<String> lexemeIds = new HashSet<>();
+        root.forEach(item -> lexemeIds.add(item.get("lexemeId").asString()));
+        assertEquals(expectedLexemes, root.size());
+        assertEquals(root.size(), lexemeIds.size(), "Each lexeme should appear only once");
     }
 }

@@ -114,6 +114,11 @@ GET  /api/v1/swagger-ui/index.html
 GET /api/v1/lexemes/autocomplete/prefix?prefix= &limit= 
 GET /api/v1/lexemes/autocomplete/suffix?suffix= &limit=
 ```
+The rollup endpoints return one suggestion per lexeme, and `limit` counts lexemes rather than forms:
+```bash
+GET /api/v1/lexemes/autocomplete/rollup/prefix?prefix= &limit=
+GET /api/v1/lexemes/autocomplete/rollup/suffix?suffix= &limit=
+```
 ### Lexeme detail
 ```bash
 GET /api/v1/lexemes/{id}/detail?type= 
