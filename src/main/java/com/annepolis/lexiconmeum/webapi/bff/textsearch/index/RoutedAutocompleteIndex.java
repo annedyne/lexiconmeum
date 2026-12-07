@@ -31,22 +31,40 @@ class RoutedAutocompleteIndex implements AutocompleteIndex, LexemeSink {
     }
 
     @Override
-    public List<FormMatch> matchByPrefix(String prefix, int limit) {
-        String key = "P|" + prefix;
-        return cache.get(key, k -> prefixBackend.searchForMatchingForms(prefix, limit));
+    public List<FormMatch> matchByPrefixWithFormLimit(String prefix, int limit) {
+        String key = "P|" + limit + "|" + prefix;
+        return cache.get(key, k -> prefixBackend.searchForMatchingFormsWithFormLimit(prefix, limit));
     }
 
     @Override
-    public List<FormMatch> matchBySuffix(String suffix, int limit) {
-        String reversed = new StringBuilder(suffix).reverse().toString();
-        String key = "S|" + reversed;
-        return cache.get(key, k -> suffixBackend.searchForMatchingForms(reversed, limit)
-                .stream()
-                .filter(m -> m != null && m.form() != null && !m.form().isBlank())
-                .map(m -> new FormMatch(new StringBuilder(m.form()).reverse().toString(), m.lexemeId()))
-                .toList()
-        );
+    public List<FormMatch> matchBySuffixWithFormLimit(String suffix, int limit) {
+        String reversed = reverse(suffix);
+        String key = "S|" + limit + "|" + reversed;
+        return cache.get(key, k -> unreverse(suffixBackend.searchForMatchingFormsWithFormLimit(reversed, limit)));
+    }
 
+    @Override
+    public List<FormMatch> matchByPrefixWithLexemeLimit(String prefix, int lexemeLimit) {
+        String key = "LP|" + lexemeLimit + "|" + prefix;
+        return cache.get(key, k -> prefixBackend.searchForMatchingFormsWithLexemeLimit(prefix, lexemeLimit));
+    }
+
+    @Override
+    public List<FormMatch> matchBySuffixWithLexemeLimit(String suffix, int lexemeLimit) {
+        String reversed = reverse(suffix);
+        String key = "LS|" + lexemeLimit + "|" + reversed;
+        return cache.get(key, k -> unreverse(suffixBackend.searchForMatchingFormsWithLexemeLimit(reversed, lexemeLimit)));
+    }
+
+    private static String reverse(String s) {
+        return new StringBuilder(s).reverse().toString();
+    }
+
+    private static List<FormMatch> unreverse(List<FormMatch> matches) {
+        return matches.stream()
+                .filter(m -> m != null && m.form() != null && !m.form().isBlank())
+                .map(m -> new FormMatch(reverse(m.form()), m.lexemeId()))
+                .toList();
     }
 
     /**
@@ -63,7 +81,7 @@ class RoutedAutocompleteIndex implements AutocompleteIndex, LexemeSink {
         for (String form : forms) {
             if (form == null || form.isBlank()) continue;
             prefixBackend.insert(form, id);
-            suffixBackend.insert(new StringBuilder(form).reverse().toString(), id);
+            suffixBackend.insert(reverse(form), id);
         }
     }
 

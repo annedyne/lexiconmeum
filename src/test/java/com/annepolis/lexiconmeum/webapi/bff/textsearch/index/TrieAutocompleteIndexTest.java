@@ -11,6 +11,9 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -40,7 +43,7 @@ class TrieAutocompleteIndexTest {
         underTest.insert(lexeme.getLemma(), lexeme.getId());
         underTest.insert(lexeme2.getLemma(), lexeme2.getId());
 
-        List<FormMatch> results = underTest.searchForMatchingForms(prefix, 20);
+        List<FormMatch> results = underTest.searchForMatchingFormsWithFormLimit(prefix, 20);
 
         assertEquals(word, results.get(1).form());
         assertEquals( lexeme.getId(), results.get(1).lexemeId());
@@ -56,7 +59,7 @@ class TrieAutocompleteIndexTest {
         for (Inflection inflection : lexeme.getInflections()){
             underTest.insert(inflection.getForm(), lexeme.getId());
         }
-        List<FormMatch> results = underTest.searchForMatchingForms("amico", 20);
+        List<FormMatch> results = underTest.searchForMatchingFormsWithFormLimit("amico", 20);
         assertEquals(3, results.size());
     }
 
@@ -67,7 +70,7 @@ class TrieAutocompleteIndexTest {
         for (Inflection inflection : lexeme.getInflections()){
             underTest.insert(inflection.getForm(), lexeme.getId());
         }
-        List<FormMatch> results = underTest.searchForMatchingForms("amīcō", 20);
+        List<FormMatch> results = underTest.searchForMatchingFormsWithFormLimit("amīcō", 20);
         assertEquals(3, results.size());
     }
 
@@ -84,8 +87,26 @@ class TrieAutocompleteIndexTest {
                 underTest.insert(word, lexeme.getId());
             }
         }
-        List<FormMatch> results = underTest.searchForMatchingForms(new StringBuilder("is").reverse().toString(), 50 );
+        List<FormMatch> results = underTest.searchForMatchingFormsWithFormLimit(new StringBuilder("is").reverse().toString(), 50 );
         assertEquals(24, results.size());
+    }
+
+    @Test
+    void lexemeSearchLimitCountsDistinctLexemesNotForms() {
+        TrieAutocompleteIndex underTest = new TrieAutocompleteIndex();
+        UUID amo = UUID.randomUUID();
+        UUID amicus = UUID.randomUUID();
+        UUID amor = UUID.randomUUID();
+        for (String form : List.of("amo", "amas", "amat", "amamus", "amant")) {
+            underTest.insert(form, amo);
+        }
+        underTest.insert("amicus", amicus);
+        underTest.insert("amor", amor);
+
+        List<FormMatch> results = underTest.searchForMatchingFormsWithLexemeLimit("am", 2);
+
+        Set<UUID> lexemeIds = results.stream().map(FormMatch::lexemeId).collect(Collectors.toSet());
+        assertEquals(Set.of(amo, amicus), lexemeIds);
     }
 
     public static List<Lexeme> getMixedPartOfSpeechTestLexemes() throws IOException {

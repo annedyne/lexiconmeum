@@ -34,13 +34,13 @@ public class AutocompleteService implements AutocompleteUseCase {
 
     @Override
     public List<SuggestionResponse> getWordsStartingWith(String prefix, int limit) {
-        List<FormMatch> matches = index.matchByPrefix(prefix, limit);
+        List<FormMatch> matches = index.matchByPrefixWithFormLimit(prefix, limit);
         return mapMatchesToSuggestionResponses(matches);
     }
 
     @Override
     public List<SuggestionResponse> getWordsEndingWith(String suffix, int limit) {
-        List<FormMatch> matches = index.matchBySuffix(suffix, limit);
+        List<FormMatch> matches = index.matchBySuffixWithFormLimit(suffix, limit);
 
         return mapMatchesToSuggestionResponses(matches);
     }

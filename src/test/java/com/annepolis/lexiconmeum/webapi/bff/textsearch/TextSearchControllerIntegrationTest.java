@@ -1,5 +1,7 @@
 package com.annepolis.lexiconmeum.webapi.bff.textsearch;
 
+import com.annepolis.lexiconmeum.shared.model.LexemeBuilder;
+import com.annepolis.lexiconmeum.shared.model.grammar.partofspeech.PartOfSpeech;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.junit.jupiter.api.Test;
@@ -14,9 +16,6 @@ import org.springframework.web.client.RestClient;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
-import com.annepolis.lexiconmeum.shared.model.LexemeBuilder;
-import com.annepolis.lexiconmeum.shared.model.grammar.partofspeech.PartOfSpeech;
-
 import java.util.UUID;
 
 import static com.annepolis.lexiconmeum.webapi.ApiRoutes.PREFIX;
@@ -27,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.*;
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
         properties = {
                 "app.text-search.default-limit=50",
-                "app.text-search.result-limit-max=50"
+                "app.text-search.result-limit-max=15"
         }
 )
 @ActiveProfiles("test")
@@ -118,7 +117,7 @@ class TextSearchControllerIntegrationTest {
 
         // Make sure it's an array and check its size
         assertTrue(root.isArray(), "Response should be a JSON array");
-        assertTrue(root.size() <= 15, "Should return no more than 15 suggestions");
+        assertEquals(15, root.size(), "Client limit above the max should be capped to the max");
     }
 
     @Test

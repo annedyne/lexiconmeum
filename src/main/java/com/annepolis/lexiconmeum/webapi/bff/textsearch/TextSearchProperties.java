@@ -6,6 +6,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public class TextSearchProperties {
 
     private int defaultLimit = 50;
+    // Caps client-requested limits; does not apply to the default.
     private int resultLimitMax = 100;
 
 
