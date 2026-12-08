@@ -82,17 +82,33 @@ class TrieAutocompleteIndex implements AutocompleteIndexBackend {
     /**
      * Searches for words that start with a given prefix.
      * @param prefix The prefix to search for.
-     * @param limit The maximum number of results to return.
+     * @param limit The maximum number of form matches to return.
      * @return A list of word forms that start with the given prefix.
      */
-
     @Override
-    public List<FormMatch> searchForMatchingForms(String prefix, int limit) {
-        List<FormMatch> results = new ArrayList<>();
+    public List<FormMatch> searchForMatchingFormsWithFormLimit(String prefix, int limit) {
+        return search(prefix, new FormLimitedCollector(limit));
+    }
 
-        if (prefix == null || prefix.isBlank() || limit <= 0) {
-            logger.debug("searchForMatchingForms called with invalid input: prefix='{}', limit={}", prefix, limit);
-            return results;
+    /**
+     * Searches for words that start with a given prefix, limiting by distinct lexemes rather than forms.
+     *
+     * <p>Traversal stops as soon as {@code lexemeLimit} distinct lexemes have been found, so a lexeme
+     * may be represented by only some of its matching forms.
+     *
+     * @param prefix The prefix to search for.
+     * @param lexemeLimit The maximum number of distinct lexemes to return matches for.
+     * @return Form matches belonging to at most {@code lexemeLimit} distinct lexemes.
+     */
+    @Override
+    public List<FormMatch> searchForMatchingFormsWithLexemeLimit(String prefix, int lexemeLimit) {
+        return search(prefix, new LexemeLimitedCollector(lexemeLimit));
+    }
+
+    private List<FormMatch> search(String prefix, MatchCollector collector) {
+        if (prefix == null || prefix.isBlank() || collector.isFull()) {
+            logger.debug("search called with invalid input: prefix='{}'", prefix);
+            return collector.getResults();
         }
 
         TrieNode node = getRoot();
@@ -103,57 +119,100 @@ class TrieAutocompleteIndex implements AutocompleteIndexBackend {
             Character normalizedCharacterKey = Character.toLowerCase(normalizedPrefixCharacter.charAt(0));
 
             if (!node.getCharacterNodeMap().containsKey(normalizedCharacterKey)) {
-                return results;
+                return collector.getResults();
             }
             node = node.getCharacterNodeMap().get(normalizedCharacterKey);
         }
 
         // Once we've reached the end of the prefix,
         // recursively collect all the chars/words branching off from it
-        dfs(node, new StringBuilder(prefix), results, limit);
+        dfs(node, new StringBuilder(prefix), collector);
 
-        return results;
+        return collector.getResults();
     }
-
 
     /**
      * Depth-First Search (DFS) helper function to collect words from the TrieAutocompleteIndex.
      * @param node The current TrieNode being explored.
      * @param prefix The string built so far (represents the word in progress).
-     * @param prefixMatchResults The list of found words.
-     * @param wordLimit The maximum number of words to collect.
+     * @param collector Accumulates matches and decides when the limit has been reached.
      */
-        private void dfs(TrieNode node, StringBuilder prefix, List<FormMatch> prefixMatchResults, int wordLimit) {
-        if (prefixMatchResults.size() >= wordLimit) {
+    private void dfs(TrieNode node, StringBuilder prefix, MatchCollector collector) {
+        if (collector.isFull()) {
             return;
         }
 
         if (node.isEndOfWord()) {
-            // If we reach a valid word form, add it and associated lexeme keys to the prefixMatchResults
-            for(UUID lexemeKey : node.getLexemeIds()){
-                if (prefixMatchResults.size() >= wordLimit) break;
-
-                FormMatch matchResult = new FormMatch(prefix.toString(), lexemeKey);
-                prefixMatchResults.add(matchResult);
-                logger.info("adding word: {}", matchResult);
+            // If we reach a valid word form, add it and associated lexeme keys to the results
+            for (UUID lexemeKey : node.getLexemeIds()) {
+                if (collector.isFull()) break;
+                collector.add(new FormMatch(prefix.toString(), lexemeKey));
             }
         }
 
         // navigate recursively down each word/branch of this prefix,
         // collecting its letters and appending them to our prefix
         for (var nodeEntry : node.getCharacterNodeMap().entrySet()) {
+            if (collector.isFull()) break;
+
             prefix.append(nodeEntry.getValue().getContent());
-            logger.debug("appending {}", nodeEntry.getValue().getContent());
+            dfs(nodeEntry.getValue(), prefix, collector);
 
-            // traverse to next node
-            dfs(nodeEntry.getValue(), prefix, prefixMatchResults, wordLimit);
-
-            // We've reached our word limit or last node in this branch
-            // and appended the current word to our results (above)
-            // so delete each char of this branch from prefix as we backtrack,
+            // delete this branch's char as we backtrack,
             // in readiness for adding the next branch/word to the common prefix
             prefix.deleteCharAt(prefix.length() - 1);
-            logger.debug("backtracking to parent prefix: {}", prefix );
+        }
+    }
+
+    /**
+     * Accumulates form matches during traversal and decides when the search limit is reached.
+     */
+    private abstract static class MatchCollector {
+        protected final List<FormMatch> results = new ArrayList<>();
+
+        abstract boolean isFull();
+
+        void add(FormMatch match) {
+            results.add(match);
+        }
+
+        List<FormMatch> getResults() {
+            return results;
+        }
+    }
+
+    /** Limit counts form matches. */
+    private static class FormLimitedCollector extends MatchCollector {
+        private final int limit;
+
+        FormLimitedCollector(int limit) {
+            this.limit = limit;
+        }
+
+        @Override
+        boolean isFull() {
+            return results.size() >= limit;
+        }
+    }
+
+    /** Limit counts distinct lexemes. */
+    private static class LexemeLimitedCollector extends MatchCollector {
+        private final int lexemeLimit;
+        private final Set<UUID> lexemeIds = new HashSet<>();
+
+        LexemeLimitedCollector(int lexemeLimit) {
+            this.lexemeLimit = lexemeLimit;
+        }
+
+        @Override
+        boolean isFull() {
+            return lexemeIds.size() >= lexemeLimit;
+        }
+
+        @Override
+        void add(FormMatch match) {
+            super.add(match);
+            lexemeIds.add(match.lexemeId());
         }
     }
 

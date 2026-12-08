@@ -54,6 +54,9 @@ Do not add tests for documentation-only changes unless explicitly asked.
 - Create feature branches from `develop`; feature-branch PRs target `develop` only.
 - Only release branches may open PRs against `master`.
 - Merging to `master` deploys to production.
+- Track work with GitHub issues. Before starting a change, find or create an issue in this repo with `gh issue create`, and name the branch `feature/<issue>-<slug>` or `fix/<issue>-<slug>`.
+- Issue and PR numbers are per repo and share one sequence. When you refer to an issue in the other repo, write it as `annedyne/<repo>#N` (the frontend is `annedyne/lexicon-meum-front-end-js`).
+- One branch and PR may cover several issues. Commit each issue separately, and list each one in the PR body as `Closes #N`.
 
 ## Data And Fixtures
 

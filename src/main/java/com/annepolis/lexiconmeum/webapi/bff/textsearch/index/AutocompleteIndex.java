@@ -6,7 +6,12 @@ import java.util.List;
 
 public interface AutocompleteIndex {
 
-    List<FormMatch> matchByPrefix(String prefix, int limit);
-    List<FormMatch> matchBySuffix(String suffix, int limit);
+    List<FormMatch> matchByPrefixWithFormLimit(String prefix, int limit);
+    List<FormMatch> matchBySuffixWithFormLimit(String suffix, int limit);
 
+    /** Returns form matches for at most {@code lexemeLimit} distinct lexemes whose forms start with {@code prefix}. */
+    List<FormMatch> matchByPrefixWithLexemeLimit(String prefix, int lexemeLimit);
+
+    /** Returns form matches for at most {@code lexemeLimit} distinct lexemes whose forms end with {@code suffix}. */
+    List<FormMatch> matchBySuffixWithLexemeLimit(String suffix, int lexemeLimit);
 }

@@ -21,6 +21,7 @@ import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class AutocompleteServiceTest {
@@ -59,6 +60,58 @@ class AutocompleteServiceTest {
         assertEquals(1, result.size());
         assertEquals("amo", result.get(0).getWord());
         assertEquals("amāre", result.get(0).getSuggestionParent());
+    }
+
+    @Test
+    void lexemesStartingWithReturnsOneItemPerLexeme(){
+        Lexeme amo = new LexemeBuilder("amo", PartOfSpeech.VERB, "1").build();
+        Lexeme amicus = new LexemeBuilder("amicus", PartOfSpeech.NOUN, "1").build();
+        when(routedAutocompleteIndex.matchByPrefixWithLexemeLimit("am", 10)).thenReturn(List.of(
+                new FormMatch("amamus", amo.getId()),
+                new FormMatch("amant", amo.getId()),
+                new FormMatch("amicus", amicus.getId())
+        ));
+
+        List<SuggestionResponse> result = rollupServiceFor(amo, amicus).getLexemesStartingWith("am", 10);
+
+        assertEquals(List.of(amo.getId(), amicus.getId()),
+                result.stream().map(SuggestionResponse::getLexemeId).toList());
+    }
+
+    @Test
+    void lexemesStartingWithPrefersExactMatchIgnoringCaseAndDiacritics(){
+        Lexeme amo = new LexemeBuilder("amo", PartOfSpeech.VERB, "1").build();
+        when(routedAutocompleteIndex.matchByPrefixWithLexemeLimit("Amo", 10)).thenReturn(List.of(
+                new FormMatch("amōmus", amo.getId()),
+                new FormMatch("amō", amo.getId())
+        ));
+
+        List<SuggestionResponse> result = rollupServiceFor(amo).getLexemesStartingWith("Amo", 10);
+
+        assertEquals(1, result.size());
+        assertEquals("amō", result.get(0).getWord());
+    }
+
+    @Test
+    void lexemesEndingWithReturnsOneItemPerLexemePreferringExactMatch(){
+        Lexeme amo = new LexemeBuilder("amo", PartOfSpeech.VERB, "1").build();
+        Lexeme amicus = new LexemeBuilder("amicus", PartOfSpeech.NOUN, "1").build();
+        when(routedAutocompleteIndex.matchBySuffixWithLexemeLimit("amat", 10)).thenReturn(List.of(
+                new FormMatch("redamat", amo.getId()),
+                new FormMatch("amat", amo.getId()),
+                new FormMatch("amicamat", amicus.getId())
+        ));
+
+        List<SuggestionResponse> result = rollupServiceFor(amo, amicus).getLexemesEndingWith("amat", 10);
+
+        assertEquals(2, result.size());
+        assertEquals("amat", result.stream()
+                .filter(r -> r.getLexemeId().equals(amo.getId())).findFirst().orElseThrow().getWord());
+    }
+
+    private AutocompleteService rollupServiceFor(Lexeme... lexemes){
+        return new AutocompleteService(routedAutocompleteIndex, new SuggestionMapper(),
+                getLexemeProviderStub(List.of(lexemes)), lexeme -> Optional.of(lexeme.getLemma()));
     }
 
     LexemeReader getLexemeProviderStub(List<Lexeme> lexemes){
