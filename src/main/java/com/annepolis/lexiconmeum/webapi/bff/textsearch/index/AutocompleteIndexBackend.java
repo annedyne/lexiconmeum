@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.UUID;
 
 public interface AutocompleteIndexBackend {
-    List<FormMatch> searchForMatchingForms(String key, int limit);
+    List<FormMatch> searchForMatchingFormsWithFormLimit(String key, int limit);
+    List<FormMatch> searchForMatchingFormsWithLexemeLimit(String key, int lexemeLimit);
     void insert(String form, UUID lexemeId);
-
 }
